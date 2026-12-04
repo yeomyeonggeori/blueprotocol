@@ -13,9 +13,13 @@ type FailureCause string
 const (
 	FailureCauseTransient     FailureCause = "transient"
 	FailureCauseAdministrator FailureCause = "administrator"
+	FailureCauseUsageLimit    FailureCause = "usage_limit"
+	FailureCauseNoCredits     FailureCause = "no_credits"
 )
 
-var FailureCauses = []FailureCause{FailureCauseTransient, FailureCauseAdministrator}
+var FailureCauses = []FailureCause{FailureCauseTransient, FailureCauseAdministrator, FailureCauseUsageLimit, FailureCauseNoCredits}
+
+var creditRefusals = []FailureCause{FailureCauseUsageLimit, FailureCauseNoCredits}
 
 type failureCauseCarrier interface {
 	FailureCause() FailureCause
@@ -46,9 +50,23 @@ func failureCauseOfEndpoint(endpointError model.EndpointError) FailureCause {
 	if !endpointError.WasReached() || transientretry.IsTransientStatus(endpointError.StatusCode) {
 		return FailureCauseTransient
 	}
+	if endpointError.StatusCode == http.StatusPaymentRequired {
+		if cause := creditRefusalOf(endpointError.Refusal); cause != "" {
+			return cause
+		}
+	}
 	switch endpointError.StatusCode {
 	case http.StatusUnauthorized, http.StatusPaymentRequired, http.StatusForbidden:
 		return FailureCauseAdministrator
+	}
+	return ""
+}
+
+func creditRefusalOf(refusal string) FailureCause {
+	for _, cause := range creditRefusals {
+		if string(cause) == refusal {
+			return cause
+		}
 	}
 	return ""
 }

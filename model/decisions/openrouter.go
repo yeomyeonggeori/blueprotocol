@@ -146,10 +146,11 @@ func (decisionModel decisionModel) postOnce(ctx context.Context, requestDocument
 		return nil, transientretry.TransportOutcome(ctx), model.UnreachedEndpointError(ctx, errorValue)
 	}
 	if httpResponse.StatusCode != http.StatusOK {
-		return nil, transientretry.StatusOutcome(httpResponse), model.EndpointError{
-			StatusCode: httpResponse.StatusCode,
-			Reason:     errors.New("decisions endpoint answered " + httpResponse.Status + ": " + strings.TrimSpace(string(body))),
-		}
+		return nil, transientretry.StatusOutcome(httpResponse), model.AnsweredEndpointError(
+			httpResponse.StatusCode,
+			body,
+			errors.New("decisions endpoint answered "+httpResponse.Status+": "+strings.TrimSpace(string(body))),
+		)
 	}
 	model.RecordWireExchange(ctx, model.WireExchange{Endpoint: httpRequest.URL.String(), Request: string(requestDocument), Response: string(body)})
 	return body, transientretry.Outcome{}, nil

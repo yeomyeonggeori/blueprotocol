@@ -1,10 +1,18 @@
 package model
 
-import "context"
+import (
+	"context"
+	"encoding/json"
+)
 
 type EndpointError struct {
 	StatusCode int
+	Refusal    string
 	Reason     error
+}
+
+func AnsweredEndpointError(statusCode int, body []byte, reason error) EndpointError {
+	return EndpointError{StatusCode: statusCode, Refusal: refusalOf(body), Reason: reason}
 }
 
 func (endpointError EndpointError) Error() string {
@@ -24,4 +32,18 @@ func UnreachedEndpointError(ctx context.Context, reason error) error {
 		return reason
 	}
 	return EndpointError{Reason: reason}
+}
+
+func refusalOf(body []byte) string {
+	var answer struct {
+		Error any `json:"error"`
+	}
+	if json.Unmarshal(body, &answer) != nil {
+		return ""
+	}
+	refusal, isText := answer.Error.(string)
+	if !isText {
+		return ""
+	}
+	return refusal
 }
