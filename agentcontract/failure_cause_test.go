@@ -34,6 +34,32 @@ func TestFailureCauseFollowsTheEndpointStatusThroughWrapping(t *testing.T) {
 	}
 }
 
+func TestACreditRefusalNamesWhichLimitWasReached(t *testing.T) {
+	cases := []struct {
+		body          string
+		expectedCause FailureCause
+	}{
+		{`{"error":"usage_limit"}`, FailureCauseUsageLimit},
+		{`{"error":"no_credits"}`, FailureCauseNoCredits},
+		{`{"error":"this deployment holds no OpenRouter key, so it sells no model calls"}`, FailureCauseAdministrator},
+		{`{"error":{"message":"Insufficient credits"}}`, FailureCauseAdministrator},
+		{`not json`, FailureCauseAdministrator},
+	}
+	for _, testCase := range cases {
+		endpointError := model.AnsweredEndpointError(http.StatusPaymentRequired, []byte(testCase.body), errors.New("decisions endpoint answered 402 Payment Required"))
+		if cause := FailureCauseOf(fmt.Errorf("turn router: %w", endpointError)); cause != testCase.expectedCause {
+			t.Errorf("%s: expected cause %q, got %q", testCase.body, testCase.expectedCause, cause)
+		}
+	}
+}
+
+func TestOnlyAPaymentRefusalReadsAsACreditLimit(t *testing.T) {
+	endpointError := model.AnsweredEndpointError(http.StatusForbidden, []byte(`{"error":"usage_limit"}`), errors.New("endpoint failed"))
+	if cause := FailureCauseOf(endpointError); cause != FailureCauseAdministrator {
+		t.Fatalf("a refusal that is not 402 must not read as a credit limit, got %q", cause)
+	}
+}
+
 func TestAFailureNoEndpointAnsweredHasNoCause(t *testing.T) {
 	if cause := FailureCauseOf(errors.New("the spreadsheet tool could not open the file")); cause != "" {
 		t.Fatalf("only an endpoint's answer names a cause, got %q", cause)
@@ -64,6 +90,8 @@ func TestOnlyANamedCauseParses(t *testing.T) {
 	for value, expectedCause := range map[string]FailureCause{
 		"transient":     FailureCauseTransient,
 		"administrator": FailureCauseAdministrator,
+		"usage_limit":   FailureCauseUsageLimit,
+		"no_credits":    FailureCauseNoCredits,
 		"Transient":     "",
 		"":              "",
 		"502":           "",
