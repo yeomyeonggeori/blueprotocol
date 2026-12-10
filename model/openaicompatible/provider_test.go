@@ -1,7 +1,10 @@
 package openaicompatible
 
 import (
+	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/yeomyeonggeori/blueprotocol/model"
@@ -21,6 +24,56 @@ func TestToolCallsAreReadFromTheEndpointsOwnFieldName(t *testing.T) {
 	call := response.Message.ToolCalls[0]
 	if call.ID != "call-1" || call.Function.Name != "bash" || call.Function.Arguments != `{"command":"ls"}` {
 		t.Fatalf("expected the call to survive decoding intact, got %+v", call)
+	}
+}
+
+func TestASchemaRefusedAsAForcedToolIsAskedOnceMoreAsResponseFormat(t *testing.T) {
+	requests := []map[string]any{}
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		var body map[string]any
+		_ = json.NewDecoder(request.Body).Decode(&body)
+		requests = append(requests, body)
+		if _, forcesATool := body["tool_choice"]; forcesATool {
+			writer.WriteHeader(http.StatusBadRequest)
+			_, _ = writer.Write([]byte(`{"error":{"code":400,"message":"only \"auto\" is supported for tool_choice"}}`))
+			return
+		}
+		_, _ = writer.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"{\"ok\":true}"},"finish_reason":"stop"}]}`))
+	}))
+	defer server.Close()
+
+	response, errorValue := NewProvider(server.URL, "", "any/model").GenerateStructuredResponse(context.Background(), model.StructuredResponseRequest{
+		Messages:               []model.Message{{Role: "user", Content: "answer"}},
+		StructuredOutputSchema: model.StructuredOutputSchema{Name: "answer", Document: `{"type":"object"}`, IsStrictlyEnforced: true},
+	})
+
+	if errorValue != nil || response.Content != `{"ok":true}` {
+		t.Fatalf("expected the response_format answer, got %+v %v", response, errorValue)
+	}
+	if len(requests) != 2 || requests[1]["response_format"] == nil || requests[1]["tool_choice"] != nil {
+		t.Fatalf("expected one forced ask, then one response_format ask, got %v", requests)
+	}
+	if !response.UsedFallback || response.FallbackReason == "" {
+		t.Fatal("a schema that travelled a second way left no trace of it")
+	}
+}
+
+func TestARefusalOfARequestThatForcedNoToolIsNotAskedAgain(t *testing.T) {
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		requests++
+		writer.WriteHeader(http.StatusBadRequest)
+		_, _ = writer.Write([]byte(`{"error":{"code":400,"message":"context length exceeded"}}`))
+	}))
+	defer server.Close()
+
+	_, errorValue := NewProvider(server.URL, "", "any/model").GenerateStructuredResponse(context.Background(), model.StructuredResponseRequest{
+		Messages:               []model.Message{{Role: "user", Content: "answer"}},
+		StructuredOutputSchema: model.StructuredOutputSchema{Name: "answer", Document: "not a schema"},
+	})
+
+	if errorValue == nil || requests != 1 {
+		t.Fatalf("a request that forced no tool was sent %d times, error %v", requests, errorValue)
 	}
 }
 
