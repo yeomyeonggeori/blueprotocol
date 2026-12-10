@@ -15,6 +15,7 @@ const LLMCallKindDecision = "decision"
 
 type LLMCallRecord struct {
 	Kind                   string                                   `json:"kind"`
+	Purpose                string                                   `json:"purpose,omitempty"`
 	Transport              string                                   `json:"transport,omitempty"`
 	SchemaName             string                                   `json:"schemaName,omitempty"`
 	Provider               string                                   `json:"provider,omitempty"`
