@@ -116,7 +116,7 @@ func (decisionModel decisionModel) Decide(ctx context.Context, request model.Dec
 }
 
 func (decisionModel decisionModel) post(ctx context.Context, requestDocument []byte) (decisionResponseDocument, error) {
-	body, errorValue := transientretry.Do(ctx, decisionModel.retryBaseDelay, func() ([]byte, transientretry.Outcome, error) {
+	body, errorValue := transientretry.Do(ctx, transientretry.Retries, decisionModel.retryBaseDelay, func() ([]byte, transientretry.Outcome, error) {
 		return decisionModel.postOnce(ctx, requestDocument)
 	})
 	if errorValue != nil {

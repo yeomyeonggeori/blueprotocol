@@ -8,6 +8,7 @@ import (
 type Endpoint struct {
 	URL             string   `json:"url"`
 	ModelName       string   `json:"model"`
+	FallbackModels  []string `json:"fallbackModels,omitempty"`
 	APIKey          string   `json:"-"`
 	ProviderOrder   []string `json:"providerOrder,omitempty"`
 	ProviderSort    string   `json:"providerSort,omitempty"`
@@ -26,6 +27,7 @@ func (endpoint Endpoint) Provider() (*Provider, error) {
 		return nil, errors.New("a model endpoint needs the name the model answers to there")
 	}
 	provider := NewProvider(endpoint.URL, endpoint.APIKey, endpoint.ModelName)
+	provider.fallbackModels = append([]string{}, endpoint.FallbackModels...)
 	provider.providerOrder = append([]string{}, endpoint.ProviderOrder...)
 	provider.providerSort = strings.TrimSpace(endpoint.ProviderSort)
 	provider.reasoningEffort = strings.TrimSpace(endpoint.ReasoningEffort)

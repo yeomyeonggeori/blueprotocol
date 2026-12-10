@@ -19,13 +19,13 @@ type Outcome struct {
 	RetryAfter  time.Duration
 }
 
-func Do[Result any](ctx context.Context, baseDelay time.Duration, attempt func() (Result, Outcome, error)) (Result, error) {
+func Do[Result any](ctx context.Context, retries int, baseDelay time.Duration, attempt func() (Result, Outcome, error)) (Result, error) {
 	for attemptIndex := 0; ; attemptIndex++ {
 		result, outcome, errorValue := attempt()
 		if errorValue == nil {
 			return result, nil
 		}
-		if attemptIndex >= Retries || !outcome.IsTransient || ctx.Err() != nil {
+		if attemptIndex >= retries || !outcome.IsTransient || ctx.Err() != nil {
 			return result, errorValue
 		}
 		if Wait(ctx, Delay(baseDelay, attemptIndex, outcome.RetryAfter)) != nil {
