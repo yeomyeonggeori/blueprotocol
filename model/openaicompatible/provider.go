@@ -19,11 +19,13 @@ type Provider struct {
 	endpointURL     string
 	apiKey          string
 	modelName       string
+	fallbackModels  []string
 	providerOrder   []string
 	providerSort    string
 	reasoningEffort string
 	httpClient      *http.Client
 	retryBaseDelay  time.Duration
+	retries         int
 	attribution     Attribution
 }
 
@@ -34,7 +36,14 @@ func NewProvider(endpointURL string, apiKey string, modelName string) *Provider 
 		modelName:      strings.TrimSpace(modelName),
 		httpClient:     http.DefaultClient,
 		retryBaseDelay: transientretry.BaseDelay,
+		retries:        transientretry.Retries,
 	}
+}
+
+// HandTransientFailuresBack returns a transient failure at once, for a caller
+// that has another endpoint to send the call to.
+func (provider *Provider) HandTransientFailuresBack() {
+	provider.retries = 0
 }
 
 func (provider *Provider) WithAttribution(attribution Attribution) *Provider {
@@ -72,7 +81,7 @@ func (provider *Provider) GenerateChatCompletion(ctx context.Context, request mo
 		if decodeError != nil {
 			return model.ChatCompletionResponse{}, decodeError
 		}
-		if response.FinishReason != "error" || attempt >= transientretry.Retries || ctx.Err() != nil {
+		if response.FinishReason != "error" || attempt >= provider.retries || ctx.Err() != nil {
 			return response, nil
 		}
 		if transientretry.Wait(ctx, transientretry.Delay(provider.retryBaseDelay, attempt, 0)) != nil {
@@ -104,11 +113,16 @@ func (provider *Provider) chatCompletionRequest(request model.ChatCompletionRequ
 }
 
 // OpenRouter balances a request across providers by price unless the request
-// names an order or a sort, and lets a model reason at its default length
-// unless the request names an effort.
+// names an order or a sort, lets a model reason at its default length unless
+// the request names an effort, and answers with the first of a request's
+// models that it can serve.
 // https://openrouter.ai/docs/features/provider-routing
 // https://openrouter.ai/docs/use-cases/reasoning-tokens
+// https://openrouter.ai/docs/features/model-routing
 func (provider *Provider) applyServingPreferences(request map[string]any) {
+	if len(provider.fallbackModels) > 0 {
+		request["models"] = append([]string{provider.modelName}, provider.fallbackModels...)
+	}
 	if routing := provider.providerRouting(); routing != nil {
 		request["provider"] = routing
 	}
@@ -194,9 +208,17 @@ func (usage reportedUsage) measured() model.Usage {
 	}
 }
 
+func answeringModel(reportedModel string, requestedModel string) string {
+	if strings.TrimSpace(reportedModel) == "" {
+		return requestedModel
+	}
+	return reportedModel
+}
+
 func decodeChatCompletion(responseBody []byte, modelName string) (model.ChatCompletionResponse, error) {
 	var decoded struct {
 		Provider string `json:"provider"`
+		Model    string `json:"model"`
 		Choices  []struct {
 			Message struct {
 				Role             string     `json:"role"`
@@ -230,7 +252,7 @@ func decodeChatCompletion(responseBody []byte, modelName string) (model.ChatComp
 		Transport:        "http",
 		ProviderName:     "openai-compatible",
 		UpstreamProvider: decoded.Provider,
-		ModelName:        modelName,
+		ModelName:        answeringModel(decoded.Model, modelName),
 		FinishReason:     finishReason,
 		Message: model.ChatCompletionMessage{
 			Role:           decoded.Choices[0].Message.Role,
@@ -256,7 +278,7 @@ func (provider *Provider) complete(ctx context.Context, messages []model.Message
 }
 
 func (provider *Provider) post(ctx context.Context, body []byte) ([]byte, error) {
-	return transientretry.Do(ctx, provider.retryBaseDelay, func() ([]byte, transientretry.Outcome, error) {
+	return transientretry.Do(ctx, provider.retries, provider.retryBaseDelay, func() ([]byte, transientretry.Outcome, error) {
 		return provider.postOnce(ctx, body)
 	})
 }
@@ -376,6 +398,7 @@ func messageText(content string, parts []model.MessagePart) string {
 func decodeCompletion(responseBody []byte, modelName string) (model.StructuredResponse, error) {
 	var decoded struct {
 		Provider string `json:"provider"`
+		Model    string `json:"model"`
 		Choices  []struct {
 			Message struct {
 				Content   string     `json:"content"`
@@ -396,7 +419,7 @@ func decodeCompletion(responseBody []byte, modelName string) (model.StructuredRe
 		Transport:        "http",
 		ProviderName:     "openai-compatible",
 		UpstreamProvider: decoded.Provider,
-		ModelName:        modelName,
+		ModelName:        answeringModel(decoded.Model, modelName),
 		FinishReason:     choice.FinishReason,
 		Usage:            decoded.Usage.measured(),
 	}
