@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -266,7 +267,26 @@ func decodeChatCompletion(responseBody []byte, modelName string) (model.ChatComp
 }
 
 func (provider *Provider) complete(ctx context.Context, messages []model.Message, schema *model.StructuredOutputSchema, generationOptions model.GenerationOptions) (model.StructuredResponse, error) {
-	body, errorValue := json.Marshal(provider.completionRequest(messages, schema, generationOptions))
+	request := provider.completionRequest(messages, generationOptions)
+	schemaDocument, hasSchema := schemaDocumentOf(schema)
+	if !hasSchema {
+		return provider.completeAs(ctx, request)
+	}
+	response, forcedError := provider.completeAs(ctx, withForcedTool(request, schema.Name, schemaDocument))
+	if !refusedTheRequestShape(forcedError) {
+		return response, forcedError
+	}
+	response, errorValue := provider.completeAs(ctx, withResponseFormat(request, schema, schemaDocument))
+	response.UsedFallback = true
+	response.FallbackReason = "the endpoint refused the forced tool call, so the schema was sent as response_format"
+	if errorValue != nil {
+		return response, errors.Join(forcedError, errorValue)
+	}
+	return response, nil
+}
+
+func (provider *Provider) completeAs(ctx context.Context, request map[string]any) (model.StructuredResponse, error) {
+	body, errorValue := json.Marshal(request)
 	if errorValue != nil {
 		return model.StructuredResponse{}, errorValue
 	}
@@ -275,6 +295,14 @@ func (provider *Provider) complete(ctx context.Context, messages []model.Message
 		return model.StructuredResponse{}, errorValue
 	}
 	return decodeCompletion(responseBody, provider.modelName)
+}
+
+// Routes behind one OpenRouter model differ on tool_choice: for meta/muse-ember the Meta route
+// answers a named function choice with 400 "only auto is supported", while every route serves
+// response_format. https://openrouter.ai/docs/features/structured-outputs
+func refusedTheRequestShape(errorValue error) bool {
+	var endpointError model.EndpointError
+	return errors.As(errorValue, &endpointError) && endpointError.StatusCode == http.StatusBadRequest
 }
 
 func (provider *Provider) post(ctx context.Context, body []byte) ([]byte, error) {
@@ -315,33 +343,46 @@ func (provider *Provider) postOnce(ctx context.Context, body []byte) ([]byte, tr
 	return responseBody, transientretry.Outcome{}, nil
 }
 
-func (provider *Provider) completionRequest(messages []model.Message, schema *model.StructuredOutputSchema, generationOptions model.GenerationOptions) map[string]any {
+func (provider *Provider) completionRequest(messages []model.Message, generationOptions model.GenerationOptions) map[string]any {
 	request := map[string]any{
 		"model":    provider.modelName,
 		"messages": chatMessages(messages),
 	}
 	provider.applyServingPreferences(request)
 	applyGenerationOptions(request, generationOptions)
+	return request
+}
+
+func schemaDocumentOf(schema *model.StructuredOutputSchema) (any, bool) {
 	if schema == nil || strings.TrimSpace(schema.Document) == "" {
-		return request
+		return nil, false
 	}
 	var schemaDocument any
 	if json.Unmarshal([]byte(schema.Document), &schemaDocument) != nil {
-		return request
+		return nil, false
 	}
-	request["tools"] = []map[string]any{{
-		"type": "function",
-		"function": map[string]any{
-			"name":       schema.Name,
-			"parameters": schemaDocument,
-		},
-	}}
-	request["tool_choice"] = map[string]any{
+	return schemaDocument, true
+}
+
+func withForcedTool(request map[string]any, name string, schemaDocument any) map[string]any {
+	forced := maps.Clone(request)
+	forced["tools"] = []map[string]any{{
 		"type":     "function",
-		"function": map[string]any{"name": schema.Name},
+		"function": map[string]any{"name": name, "parameters": schemaDocument},
+	}}
+	forced["tool_choice"] = map[string]any{"type": "function", "function": map[string]any{"name": name}}
+	forced["usage"] = map[string]any{"include": true}
+	return forced
+}
+
+func withResponseFormat(request map[string]any, schema *model.StructuredOutputSchema, schemaDocument any) map[string]any {
+	formatted := maps.Clone(request)
+	formatted["response_format"] = map[string]any{
+		"type":        "json_schema",
+		"json_schema": map[string]any{"name": schema.Name, "strict": schema.IsStrictlyEnforced, "schema": schemaDocument},
 	}
-	request["usage"] = map[string]any{"include": true}
-	return request
+	formatted["usage"] = map[string]any{"include": true}
+	return formatted
 }
 
 func chatMessages(messages []model.Message) []map[string]string {
