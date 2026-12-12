@@ -10,6 +10,7 @@ const (
 	TaskEventAgentArtifactAttachRejected           = "agent.artifact_attach_rejected"
 	TaskEventAgentBudgetExtendedOneLevel           = "agent.budget_extended_one_level"
 	TaskEventAgentBudgetUpdateSent                 = "agent.budget_update_sent"
+	TaskEventAgentCallsNotRun                      = "agent.calls_not_run"
 	TaskEventAgentCheckpointFailed                 = "agent.checkpoint.failed"
 	TaskEventAgentCheckpointSent                   = "agent.checkpoint.sent"
 	TaskEventAgentCheckpointSkipped                = "agent.checkpoint.skipped"
