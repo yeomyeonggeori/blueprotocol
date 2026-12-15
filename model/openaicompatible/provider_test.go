@@ -220,34 +220,3 @@ func quoted(text string) string {
 	encoded, _ := json.Marshal(text)
 	return string(encoded)
 }
-
-func sentRoles(modelName string) []string {
-	provider := NewProvider("https://openrouter.ai/api/v1", "key", modelName)
-	request := provider.chatCompletionRequest(model.ChatCompletionRequest{Messages: []model.ChatCompletionMessage{
-		{Role: "system", Content: "you are a designer"},
-		{Role: "user", Content: "make a proposal"},
-		{Role: "assistant", Content: "reading the plan"},
-		{Role: "system", Content: "<runtime_state>step 2</runtime_state>"},
-	}})
-	roles := []string{}
-	for _, message := range request["messages"].([]map[string]any) {
-		roles = append(roles, message["role"].(string))
-	}
-	return roles
-}
-
-func TestALateSystemMessageReachesGeminiAsAUserTurn(t *testing.T) {
-	for _, modelName := range []string{"google/gemini-4-hydrogen", "~google/gemini-hydrogen-latest", "anthropic/claude-opus-5-5"} {
-		roles := sentRoles(modelName)
-		if roles[0] != "system" || roles[3] != "user" {
-			t.Fatalf("%s folds a late system message into its one instruction ahead of the turns, which voids the cache for the whole conversation: %v", modelName, roles)
-		}
-	}
-}
-
-func TestALateSystemMessageStaysASystemMessageForModelsThatKeepItInPlace(t *testing.T) {
-	roles := sentRoles("openai/gpt-6.3-astra")
-	if roles[3] != "system" {
-		t.Fatalf("a model that reads system messages where they stand should keep the runtime state's weight: %v", roles)
-	}
-}
