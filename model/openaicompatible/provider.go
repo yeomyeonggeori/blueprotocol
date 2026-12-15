@@ -98,7 +98,7 @@ func (provider *Provider) GenerateRecoveryChatCompletion(ctx context.Context, re
 func (provider *Provider) chatCompletionRequest(request model.ChatCompletionRequest) map[string]any {
 	chatRequest := map[string]any{
 		"model":    provider.modelName,
-		"messages": chatCompletionMessages(request.Messages),
+		"messages": chatCompletionMessages(provider.placeSystemMessages(request.Messages)),
 	}
 	provider.applyServingPreferences(chatRequest)
 	if len(request.Tools) > 0 {
@@ -156,6 +156,41 @@ func applyGenerationOptions(chatRequest map[string]any, generationOptions model.
 	if generationOptions.Temperature != nil {
 		chatRequest["temperature"] = *generationOptions.Temperature
 	}
+}
+
+// Gemini's GenerateContentRequest.systemInstruction and the Anthropic Messages
+// API's system parameter each hold one instruction apart from the turns, so
+// OpenRouter folds every system message of a request into it.
+var singleSystemInstructionModelFamilies = []string{"google/", "anthropic/"}
+
+func keepsOneSystemInstruction(modelName string) bool {
+	name := strings.TrimPrefix(modelName, "~")
+	for _, family := range singleSystemInstructionModelFamilies {
+		if strings.HasPrefix(name, family) {
+			return true
+		}
+	}
+	return false
+}
+
+func (provider *Provider) placeSystemMessages(messages []model.ChatCompletionMessage) []model.ChatCompletionMessage {
+	if !keepsOneSystemInstruction(provider.modelName) {
+		return messages
+	}
+	return turnLateSystemMessagesIntoUserTurns(messages)
+}
+
+func turnLateSystemMessagesIntoUserTurns(messages []model.ChatCompletionMessage) []model.ChatCompletionMessage {
+	placed := make([]model.ChatCompletionMessage, 0, len(messages))
+	hasConversationStarted := false
+	for _, message := range messages {
+		hasConversationStarted = hasConversationStarted || message.Role != "system"
+		if hasConversationStarted && message.Role == "system" {
+			message.Role = "user"
+		}
+		placed = append(placed, message)
+	}
+	return placed
 }
 
 func chatCompletionMessages(messages []model.ChatCompletionMessage) []map[string]any {
