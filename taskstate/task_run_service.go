@@ -123,6 +123,7 @@ func (taskRunService *TaskRunService) CreateTaskRunWithID(taskRunID string, requ
 	taskRunService.mutex.Lock()
 	taskRunService.taskRuns[taskRun.TaskRunID] = taskRun
 	taskRunService.mutex.Unlock()
+	taskRunService.taskEventService.holdTaskRunEvents(taskRun.TaskRunID)
 	if errorValue := taskRunService.saveTaskRun(taskRun); errorValue != nil {
 		return taskRun, errorValue
 	}
@@ -305,7 +306,16 @@ func (taskRunService *TaskRunService) TransitionTaskRun(transition agentcontract
 		return agentcontract.TaskRun{}, errorValue
 	}
 	taskRunService.notifyTaskRunTransitionObservers(taskRun)
+	taskRunService.keepTaskRunEventsWhileUnderWay(taskRun)
 	return taskRun, nil
+}
+
+func (taskRunService *TaskRunService) keepTaskRunEventsWhileUnderWay(taskRun agentcontract.TaskRun) {
+	if isTerminalTaskRunStatus(taskRun.Status) {
+		taskRunService.taskEventService.releaseTaskRunEvents(taskRun.TaskRunID)
+		return
+	}
+	taskRunService.taskEventService.holdTaskRunEvents(taskRun.TaskRunID)
 }
 
 func (taskRunService *TaskRunService) transitionTaskRunExclusively(transition agentcontract.TaskRunTransition) (agentcontract.TaskRun, error) {
