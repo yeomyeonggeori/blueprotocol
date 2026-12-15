@@ -186,8 +186,28 @@ func (taskEventService *TaskEventService) rememberTaskEvent(taskRunID string, na
 	}
 	taskEventService.mutex.Lock()
 	defer taskEventService.mutex.Unlock()
-	taskEventService.taskEvents[taskRunID] = append(taskEventService.taskEvents[taskRunID], taskEvent)
+	if _, isHeld := taskEventService.taskEvents[taskRunID]; isHeld || taskEventService.repository == nil {
+		taskEventService.taskEvents[taskRunID] = append(taskEventService.taskEvents[taskRunID], taskEvent)
+	}
 	return taskEvent
+}
+
+// With a repository the ledger lives there, and the copy kept here covers only
+// the runs that are still under way: a run is held from its start, or from the
+// transition that resumes it, until it ends.
+func (taskEventService *TaskEventService) holdTaskRunEvents(taskRunID string) {
+	taskEventService.mutex.Lock()
+	defer taskEventService.mutex.Unlock()
+	if _, isHeld := taskEventService.taskEvents[taskRunID]; !isHeld {
+		taskEventService.taskEvents[taskRunID] = []agentcontract.TaskEvent{}
+	}
+}
+
+func (taskEventService *TaskEventService) releaseTaskRunEvents(taskRunID string) {
+	if taskEventService.repository == nil {
+		return
+	}
+	taskEventService.RemoveTaskRunEvents(taskRunID)
 }
 
 func (taskEventService *TaskEventService) RecordTaskEvent(taskEvent agentcontract.TaskEvent) {
