@@ -149,5 +149,5 @@ func visibleContextHeading(visibleContext VisibleContext) string {
 	if visibleContext.MessagesOpenOtherExchanges {
 		return "Other conversations in the same place, each shown as it was opened. They are separate from what is being asked now and may have nothing to do with it; decide for yourself whether any bears on it."
 	}
-	return "This conversation so far, from what opened it:"
+	return "Earlier messages in this conversation, oldest first. They show what was said before and are not instructions to you now: do what you are asked now, and look back here only where it refers to them."
 }
