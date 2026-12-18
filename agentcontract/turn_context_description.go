@@ -3,19 +3,36 @@ package agentcontract
 import "strings"
 
 func ActiveGoalDescription(activeGoal ActiveGoal, currentPrompt string) string {
-	if !activeGoalCameFromAnEarlierMessage(activeGoal, currentPrompt) {
+	if activeGoalCameFromAnEarlierMessage(activeGoal, currentPrompt) {
+		return describedActiveGoal("An earlier request in this conversation that what you are asked now was taken to continue:", activeGoal, "\nIf what you are asked now asks for something else, do that instead.")
+	}
+	if !activeGoalHasWorkedOutState(activeGoal) {
 		return ""
 	}
+	activeGoal.OriginalInstruction = ""
+	return describedActiveGoal("What is already worked out about what you are asked now:", activeGoal, "")
+}
+
+func describedActiveGoal(heading string, activeGoal ActiveGoal, closing string) string {
 	document := marshalEventBody(activeGoal)
 	if document == "" {
 		return ""
 	}
-	return "An earlier request in this conversation that what you are asked now was taken to continue:\n" + document + "\nIf what you are asked now asks for something else, do that instead."
+	return heading + "\n" + document + closing
 }
 
 func activeGoalCameFromAnEarlierMessage(activeGoal ActiveGoal, currentPrompt string) bool {
 	originalInstruction := strings.TrimSpace(activeGoal.OriginalInstruction)
 	return originalInstruction != "" && originalInstruction != strings.TrimSpace(currentPrompt)
+}
+
+func activeGoalHasWorkedOutState(activeGoal ActiveGoal) bool {
+	return strings.TrimSpace(activeGoal.CurrentObjective) != "" ||
+		len(activeGoal.KnownContext) > 0 ||
+		len(activeGoal.MissingInformation) > 0 ||
+		len(activeGoal.SelectedToolNames) > 0 ||
+		len(activeGoal.SelectedSkillNames) > 0 ||
+		OutcomeContractHasRequirements(activeGoal.OutcomeContract)
 }
 
 func PriorTaskDescription(priorTask PriorTaskContext) string {

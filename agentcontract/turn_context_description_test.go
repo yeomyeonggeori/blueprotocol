@@ -5,12 +5,19 @@ import (
 	"testing"
 )
 
-func TestAGoalThatIsWhatYouAreAskedNowAddsNothing(t *testing.T) {
+func TestAGoalThatIsWhatYouAreAskedNowKeepsItsStateWithoutTheWords(t *testing.T) {
 	instruction := "use the date command to find today, then sum this month's likes"
-	described := ActiveGoalDescription(ActiveGoal{GoalID: "goal-1", OriginalInstruction: instruction}, instruction)
+	bare := ActiveGoalDescription(ActiveGoal{GoalID: "goal-1", OriginalInstruction: instruction}, instruction)
+	if bare != "" {
+		t.Fatalf("a goal that only repeats the message adds a second copy and nothing else: %s", bare)
+	}
 
-	if described != "" {
-		t.Fatalf("the request already speaks once as the user, and a system-side copy or pointer only competes with it: %s", described)
+	planned := ActiveGoalDescription(ActiveGoal{GoalID: "goal-1", OriginalInstruction: instruction, MissingInformation: []string{"which month"}}, instruction)
+	if strings.Contains(planned, "use the date command") {
+		t.Fatalf("the request already speaks once as the user, and a system-side copy re-issues it with authority it was never given: %s", planned)
+	}
+	if !strings.Contains(planned, "which month") || !strings.Contains(planned, "what you are asked now") {
+		t.Fatalf("what the plan worked out about the message has to reach the model, tied to it: %s", planned)
 	}
 }
 
