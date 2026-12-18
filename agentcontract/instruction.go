@@ -13,9 +13,6 @@ type InstructionBundle struct {
 	Sources                        []InstructionSource      `json:"sources"`
 	Skills                         []SkillInstruction       `json:"skills,omitempty"`
 	SkillDecisions                 []SkillSelectionDecision `json:"skillDecisions,omitempty"`
-	RequiredNextTools              []string                 `json:"requiredNextTools,omitempty"`
-	RequiredEvidenceTools          []string                 `json:"requiredEvidenceTools,omitempty"`
-	HasContractSkillArbitration    bool                     `json:"hasContractSkillArbitration,omitempty"`
 	ContractSkillArbitrationFailed bool                     `json:"contractSkillArbitrationFailed,omitempty"`
 	RetrievalMode                  string                   `json:"retrievalMode,omitempty"`
 	IndexStatus                    string                   `json:"indexStatus,omitempty"`
