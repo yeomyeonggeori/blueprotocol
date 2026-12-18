@@ -35,7 +35,6 @@ type ActiveGoal struct {
 	CurrentObjective    string           `json:"currentObjective,omitempty"`
 	KnownContext        []string         `json:"knownContext,omitempty"`
 	MissingInformation  []string         `json:"missingInformation,omitempty"`
-	RequiredNextTools   []string         `json:"requiredNextTools,omitempty"`
 	SelectedToolNames   []string         `json:"selectedToolNames,omitempty"`
 	SelectedSkillNames  []string         `json:"selectedSkillNames,omitempty"`
 	OutcomeContract     OutcomeContract  `json:"outcomeContract,omitempty"`
@@ -44,21 +43,10 @@ type ActiveGoal struct {
 }
 
 type OutcomeContract struct {
-	RequiredEvidenceTools      []string         `json:"requiredEvidenceTools,omitempty"`
-	RequiredEvidenceAnyOf      [][]string       `json:"requiredEvidenceAnyOf,omitempty"`
 	RequiredAttachmentSuffixes []string         `json:"requiredAttachmentSuffixes,omitempty"`
-	RequiredEffects            []OutcomeEffect  `json:"requiredEffects,omitempty"`
 	ExpectedResults            []ExpectedResult `json:"expectedResults,omitempty"`
 	ArtifactRequirement        string           `json:"artifactRequirement,omitempty"`
-	SelectedEvidenceHints      []string         `json:"selectedEvidenceHints,omitempty"`
 	Source                     string           `json:"source,omitempty"`
-}
-
-type OutcomeEffect struct {
-	ObjectType         string   `json:"objectType"`
-	Effect             string   `json:"effect"`
-	Description        string   `json:"description,omitempty"`
-	SuggestedNextTools []string `json:"suggestedNextTools,omitempty"`
 }
 
 type ExpectedResult struct {
@@ -97,9 +85,6 @@ func PriorTaskAttemptOf(toolName string, result ToolCallResult) PriorTaskAttempt
 func OutcomeContractHasRequirements(contract OutcomeContract) bool {
 	artifactRequirement := strings.TrimSpace(contract.ArtifactRequirement)
 	return len(contract.ExpectedResults) > 0 ||
-		len(contract.RequiredEvidenceTools) > 0 ||
-		len(contract.RequiredEvidenceAnyOf) > 0 ||
 		len(contract.RequiredAttachmentSuffixes) > 0 ||
-		len(contract.RequiredEffects) > 0 ||
 		(artifactRequirement != "" && artifactRequirement != ArtifactRequirementNone)
 }

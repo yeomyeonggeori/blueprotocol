@@ -76,15 +76,6 @@ type ChoiceReplyOption struct {
 	Value      string `json:"value,omitempty"`
 }
 
-type ContractToolWorkingSet struct {
-	RequiredNextTools     []string
-	RequiredEvidenceTools []string
-}
-
-func (workingSet ContractToolWorkingSet) IsAuthoritative() bool {
-	return len(workingSet.RequiredNextTools) > 0 || len(workingSet.RequiredEvidenceTools) > 0
-}
-
 type CarriedOutCall struct {
 	ToolName  string                  `json:"toolName"`
 	ToolInput json.RawMessage         `json:"toolInput,omitempty"`
@@ -130,8 +121,6 @@ type AgentTurnRequest struct {
 	SkillIndexStatus             string
 	SkillCandidateCount          int
 	SkillQueries                 []string
-	ContractToolWorkingSet       ContractToolWorkingSet
-	RequiredEvidenceTools        []string
 	RequiredAttachmentSuffixes   []string
 	OutcomeContract              OutcomeContract
 	ActiveGoal                   ActiveGoal
