@@ -10,6 +10,7 @@ type InstructionSource struct {
 
 type InstructionBundle struct {
 	Prompt                         string                   `json:"prompt"`
+	SkillPrompt                    string                   `json:"skillPrompt,omitempty"`
 	Sources                        []InstructionSource      `json:"sources"`
 	Skills                         []SkillInstruction       `json:"skills,omitempty"`
 	SkillDecisions                 []SkillSelectionDecision `json:"skillDecisions,omitempty"`

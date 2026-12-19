@@ -116,6 +116,7 @@ type AgentTurnRequest struct {
 	HostInstruction              string
 	Voice                        string
 	InstructionPrompt            string
+	SkillPrompt                  string
 	InstructionSources           []InstructionSource
 	SkillDecisions               []SkillSelectionDecision
 	SkillRetrievalMode           string
