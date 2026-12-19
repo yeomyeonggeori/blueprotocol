@@ -51,6 +51,7 @@ type AgentRequest struct {
 	CarriedOutCalls            []CarriedOutCall
 	CheckpointSender           AgentCheckpointSender
 	TaskRunChosen              func(taskRunID string)
+	HostInstruction            string
 }
 
 type ActiveTaskContext struct {
