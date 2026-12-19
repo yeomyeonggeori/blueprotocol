@@ -5,14 +5,15 @@ import (
 )
 
 type VisibleContext struct {
-	Messages                   []VisibleContextMessage
-	MessagesOpenOtherExchanges bool
-	CurrentMaterials           []VisibleContextMaterial
-	Materials                  []VisibleContextMaterial
-	HasMoreBefore              bool
-	HistoryCursor              string
-	ResponseLanguage           string
-	RequesterTimeZone          string
+	Messages                     []VisibleContextMessage
+	MessagesOpenOtherExchanges   bool
+	MessagesContinueThisExchange bool
+	CurrentMaterials             []VisibleContextMaterial
+	Materials                    []VisibleContextMaterial
+	HasMoreBefore                bool
+	HistoryCursor                string
+	ResponseLanguage             string
+	RequesterTimeZone            string
 }
 
 type VisibleContextMessage struct {
@@ -22,6 +23,7 @@ type VisibleContextMessage struct {
 	Text               string
 	SentAt             time.Time
 	Materials          []VisibleContextMaterial
+	IsFromTheAgent     bool
 }
 
 type VisibleContextMaterial struct {
