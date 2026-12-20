@@ -45,6 +45,7 @@ const (
 
 	IntakeQuestionPrefixFormat = "format."
 	IntakeQuestionPrefixTool   = "tool."
+	IntakeQuestionPrefixSkill  = "skill."
 
 	IntakeChoiceOptionNone = "none_of_these"
 )

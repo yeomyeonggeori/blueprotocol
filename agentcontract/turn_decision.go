@@ -64,6 +64,8 @@ type IntakeDecision struct {
 	Reason                 string                `json:"reason"`
 	UserFacingReply        string                `json:"userFacingReply"`
 	InitialToolNames       []string              `json:"initialToolNames,omitempty"`
+	InitialSkillNames      []string              `json:"initialSkillNames,omitempty"`
+	HasDecidedSkills       bool                  `json:"hasDecidedSkills,omitempty"`
 	PriorTaskReference     PriorTaskReference    `json:"priorTaskReference,omitempty"`
 	ClarificationQuestion  string                `json:"clarificationQuestion,omitempty"`
 	ClarificationOptions   []ClarificationOption `json:"clarificationOptions,omitempty"`
