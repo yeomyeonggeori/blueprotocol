@@ -14,6 +14,8 @@ type TaskRunCancelRequest struct {
 	TaskRunIDs            []string
 	RequesterPersonID     string
 	OriginConversationIDs []string
+	ThreadConversationID  string
+	ThreadReplyTargetID   string
 	StaleBefore           *time.Time
 	Reason                string
 }

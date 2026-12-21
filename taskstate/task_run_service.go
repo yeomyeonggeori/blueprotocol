@@ -726,10 +726,25 @@ func taskRunMatchesCancelRequest(taskRun agentcontract.TaskRun, request TaskRunC
 	if len(request.OriginConversationIDs) > 0 && !containsTrimmedString(request.OriginConversationIDs, taskRun.OriginConversationID) {
 		return false
 	}
+	if request.NamesAThread() && !taskRun.SharesThreadWith(request.replyInTheThread()) {
+		return false
+	}
 	if request.StaleBefore != nil && !taskRun.UpdatedAt.Before(*request.StaleBefore) {
 		return false
 	}
 	return true
+}
+
+func (request TaskRunCancelRequest) NamesAThread() bool {
+	return strings.TrimSpace(request.ThreadReplyTargetID) != ""
+}
+
+func (request TaskRunCancelRequest) replyInTheThread() agentcontract.MessagePlacement {
+	return agentcontract.MessagePlacement{
+		ConversationID: strings.TrimSpace(request.ThreadConversationID),
+		ReplyTargetID:  strings.TrimSpace(request.ThreadReplyTargetID),
+		IsThread:       true,
+	}
 }
 
 func taskRunIsActive(taskRun agentcontract.TaskRun) bool {
