@@ -100,6 +100,7 @@ type AgentTurnRequest struct {
 	Prompt                       string
 	BriefedPrompt                string
 	InputParts                   []AgentPart
+	MessagesSince                []string
 	ResponseLanguage             string
 	VisibleContext               VisibleContext
 	MemoryFacts                  []MemoryFact
