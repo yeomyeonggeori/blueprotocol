@@ -71,6 +71,7 @@ type activeTaskAttempt struct {
 type liveTurnLease struct {
 	leaseID        int
 	cancelFunction context.CancelFunc
+	ended          chan struct{}
 }
 
 type InterruptedTaskResumeSelection struct {
@@ -190,9 +191,12 @@ func (taskRunService *TaskRunService) RegisterTaskRunCancel(taskRunID string, ca
 	taskRunService.mutex.Lock()
 	taskRunService.nextLiveTurnLeaseID++
 	leaseID := taskRunService.nextLiveTurnLeaseID
-	taskRunService.liveTurns[trimmedTaskRunID] = liveTurnLease{leaseID: leaseID, cancelFunction: cancelFunction}
+	ended := make(chan struct{})
+	endOnce := sync.OnceFunc(func() { close(ended) })
+	taskRunService.liveTurns[trimmedTaskRunID] = liveTurnLease{leaseID: leaseID, cancelFunction: cancelFunction, ended: ended}
 	taskRunService.mutex.Unlock()
 	return func() {
+		defer endOnce()
 		taskRunService.mutex.Lock()
 		if lease, isFound := taskRunService.liveTurns[trimmedTaskRunID]; isFound && lease.leaseID == leaseID {
 			delete(taskRunService.liveTurns, trimmedTaskRunID)
@@ -680,6 +684,17 @@ func (taskRunService *TaskRunService) IsTaskRunActuallyRunning(taskRun agentcont
 	}
 	_, hasLiveTurn := taskRunService.liveTurns[taskRun.TaskRunID]
 	return hasLiveTurn
+}
+
+func (taskRunService *TaskRunService) LiveTurnEnded(taskRunID string) <-chan struct{} {
+	taskRunService.mutex.RLock()
+	defer taskRunService.mutex.RUnlock()
+	if lease, hasLiveTurn := taskRunService.liveTurns[strings.TrimSpace(taskRunID)]; hasLiveTurn {
+		return lease.ended
+	}
+	alreadyEnded := make(chan struct{})
+	close(alreadyEnded)
+	return alreadyEnded
 }
 
 func (taskRunService *TaskRunService) CloseOpenToolRequests(taskRunID string, reason string) {
