@@ -19,6 +19,7 @@ type HeldCall struct {
 	Confirmation      string          `json:"confirmation"`
 	HarnessSession    HarnessSession  `json:"harnessSession"`
 	HandoffID         string          `json:"handoffID,omitempty"`
+	ServerQuestion    *ServerQuestion `json:"serverQuestion,omitempty"`
 }
 
 func (heldCall HeldCall) ApprovedInput() json.RawMessage {
