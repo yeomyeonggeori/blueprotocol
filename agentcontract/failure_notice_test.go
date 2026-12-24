@@ -272,6 +272,25 @@ func TestFailureNoticePromptForcesCompletedSummaryOnMaxElapsedLimit(t *testing.T
 	}
 }
 
+func TestALaunchFailureNoticeIsToldThatWhatTheRunDidStaysDone(t *testing.T) {
+	report := FailureReport{
+		Phase:            "launch",
+		StopReason:       "waited a day for the answer",
+		OriginalRequest:  "구글 워크스페이스 플러그인 깔아줘",
+		ResponseLanguage: toolcontract.ResponseLanguageKorean,
+	}
+	const instruction = "That work is done and stays done"
+	if prompt := BuildFailureNoticePrompt(report); strings.Contains(prompt, instruction) {
+		t.Fatalf("a run that did nothing was told its work is done, got %q", prompt)
+	}
+
+	report.CompletedSummary = "plugin_add succeeded: google-workspace 0.1.0"
+
+	if prompt := BuildFailureNoticePrompt(report); !strings.Contains(prompt, instruction) || !strings.Contains(prompt, report.CompletedSummary) {
+		t.Fatalf("expected the notice to say the plugin was installed, got %q", prompt)
+	}
+}
+
 func TestFailureNoticePromptDoesNotForceCompletedSummaryWithoutData(t *testing.T) {
 	report := FailureReport{
 		Phase:            "limit",
