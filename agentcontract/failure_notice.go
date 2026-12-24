@@ -446,7 +446,13 @@ func failureNoticeFramingInstruction(phase string) string {
 }
 
 func failureNoticeCompletedSummaryInstruction(report FailureReport) string {
-	if report.Phase != "limit" || strings.TrimSpace(report.CompletedSummary) == "" {
+	if strings.TrimSpace(report.CompletedSummary) == "" {
+		return ""
+	}
+	if report.Phase == "launch" {
+		return "completedSummary in the compact failure context lists what this run had already carried out before it stopped. That work is done and stays done: say so first, in the user's words, and say only what remains was not done."
+	}
+	if report.Phase != "limit" {
 		return ""
 	}
 	return "completedSummary in the compact failure context lists concrete partial findings already gathered before the limit was reached. Your reply must state those concrete findings for the user first; only mention the time/step limit as the reason work stopped."
