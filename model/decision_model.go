@@ -13,6 +13,7 @@ type DecisionQuestionType string
 const (
 	DecisionQuestionTypeChoice DecisionQuestionType = "choice"
 	DecisionQuestionTypeNoul   DecisionQuestionType = "noul"
+	DecisionQuestionTypeBox    DecisionQuestionType = "box"
 )
 
 type DecisionQuestion struct {
@@ -72,6 +73,7 @@ type DecisionRequest struct {
 }
 
 type DecisionImage struct {
+	Name      string `json:"name,omitempty"`
 	MediaType string `json:"mediaType"`
 	Data      []byte `json:"data"`
 }
@@ -111,6 +113,9 @@ func (request DecisionRequest) stateText() (string, error) {
 func imageParts(stateText string, images []DecisionImage) []decisionContentPart {
 	parts := []decisionContentPart{{Type: "text", Text: stateText}}
 	for _, image := range images {
+		if image.Name != "" {
+			parts = append(parts, decisionContentPart{Type: "text", Text: image.Name + ":"})
+		}
 		parts = append(parts, decisionContentPart{Type: "image_url", ImageURL: &decisionContentPartURL{URL: image.dataURL()}})
 	}
 	return parts
@@ -140,6 +145,14 @@ type DecisionAnswer struct {
 	Noul          float64              `json:"noul,omitempty"`
 	Probabilities map[string]float64   `json:"probabilities,omitempty"`
 	Confidence    float64              `json:"confidence,omitempty"`
+	Box           *DecisionBox         `json:"box,omitempty"`
+}
+
+type DecisionBox struct {
+	Top    float64 `json:"top"`
+	Bottom float64 `json:"bottom"`
+	Left   float64 `json:"left"`
+	Right  float64 `json:"right"`
 }
 
 type DecisionResponse struct {
