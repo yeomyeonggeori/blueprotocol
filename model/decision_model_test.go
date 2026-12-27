@@ -78,6 +78,18 @@ func TestWireStateEncodesStructuredStateAsText(t *testing.T) {
 	}
 }
 
+func TestWireStateSaysTheNameOfAnImageBeforeIt(t *testing.T) {
+	request := DecisionRequest{State: "one page", Images: []DecisionImage{{Name: "before", MediaType: "image/png", Data: []byte("abc")}, {MediaType: "image/png", Data: []byte("abc")}}}
+	wireState, errorValue := request.WireState()
+	if errorValue != nil {
+		t.Fatal(errorValue)
+	}
+	want := `[{"type":"text","text":"one page"},{"type":"text","text":"before:"},{"type":"image_url","image_url":{"url":"data:image/png;base64,YWJj"}},{"type":"image_url","image_url":{"url":"data:image/png;base64,YWJj"}}]`
+	if got := marshalForTest(t, wireState); got != want {
+		t.Fatalf("wire state = %s, want %s", got, want)
+	}
+}
+
 func marshalForTest(t *testing.T, value any) string {
 	t.Helper()
 	encoded, errorValue := json.Marshal(value)

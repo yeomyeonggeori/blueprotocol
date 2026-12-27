@@ -34,6 +34,24 @@ func postedState(t *testing.T, request model.DecisionRequest) json.RawMessage {
 	return posted.State
 }
 
+func TestABoxAnswerKeepsItsEdges(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(responseWriter http.ResponseWriter, _ *http.Request) {
+		io.WriteString(responseWriter, `{"answers":{"at":{"type":"box","box":{"top":0.1,"bottom":0.2,"left":0.3,"right":0.4},"confidence":0.7}},"usage":{}}`)
+	}))
+	defer server.Close()
+	request := model.DecisionRequest{Questions: map[string]model.DecisionQuestion{"at": {Type: model.DecisionQuestionTypeBox, Instructions: "the title of the page"}}}
+
+	response, errorValue := Endpoint{URL: server.URL, ModelName: "test-model", APIKey: "test-key"}.DecisionModel().Decide(context.Background(), request)
+
+	if errorValue != nil {
+		t.Fatal(errorValue)
+	}
+	answer := response.Answers["at"]
+	if answer.Type != model.DecisionQuestionTypeBox || answer.Box == nil || *answer.Box != (model.DecisionBox{Top: 0.1, Bottom: 0.2, Left: 0.3, Right: 0.4}) {
+		t.Fatalf("the box answer reached the caller as %+v", answer)
+	}
+}
+
 func TestDecideWithoutImagesPostsStateUnchanged(t *testing.T) {
 	state := postedState(t, model.DecisionRequest{State: map[string]string{"slide": "one"}})
 	if string(state) != `{"slide":"one"}` {

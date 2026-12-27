@@ -76,6 +76,7 @@ type decisionAnswerDocument struct {
 	Noul          float64            `json:"noul"`
 	Probabilities map[string]float64 `json:"probabilities"`
 	Confidence    float64            `json:"confidence"`
+	Box           *model.DecisionBox `json:"box"`
 }
 
 type decisionUsageDocument struct {
@@ -172,6 +173,7 @@ func answersFromDocument(documents map[string]decisionAnswerDocument, questions 
 			Noul:          document.Noul,
 			Probabilities: document.Probabilities,
 			Confidence:    document.Confidence,
+			Box:           document.Box,
 		}
 	}
 	return answers
