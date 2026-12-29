@@ -98,7 +98,7 @@ func (provider *Provider) GenerateRecoveryChatCompletion(ctx context.Context, re
 func (provider *Provider) chatCompletionRequest(request model.ChatCompletionRequest) map[string]any {
 	chatRequest := map[string]any{
 		"model":    provider.modelName,
-		"messages": chatCompletionMessages(request.Messages),
+		"messages": provider.markReusablePrefix(chatCompletionMessages(request.Messages), request.Messages),
 	}
 	provider.applyServingPreferences(chatRequest)
 	if len(request.Tools) > 0 {
