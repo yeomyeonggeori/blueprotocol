@@ -8,19 +8,24 @@ import (
 	"github.com/yeomyeonggeori/blueprotocol/model"
 )
 
+const mostCacheBreakpoints = 50
+
 var openAIModelVersion = regexp.MustCompile(`^openai/gpt-(\d+)(?:\.(\d+))?`)
 
 // GPT-5.6 and later write one cache entry, at the end of the last message,
 // unless a text block carries a breakpoint of its own. Earlier models refuse
-// the breakpoint.
+// the breakpoint. A request reads back at its latest 50 breakpoints and writes
+// at no more than four, so every settled message may carry one.
 // https://developers.openai.com/api/docs/guides/prompt-caching
 func (provider *Provider) markReusablePrefix(chat []map[string]any, messages []model.ChatCompletionMessage) []map[string]any {
 	if !takesCacheBreakpoints(provider.modelName) {
 		return chat
 	}
-	for index, message := range messages {
-		if message.EndsReusablePrefix {
+	remaining := mostCacheBreakpoints
+	for index := len(messages) - 1; index >= 0 && remaining > 0; index-- {
+		if messages[index].EndsReusablePrefix {
 			chat[index]["content"] = withCacheBreakpoint(chat[index]["content"])
+			remaining--
 		}
 	}
 	return chat

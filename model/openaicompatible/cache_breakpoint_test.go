@@ -47,6 +47,19 @@ func TestTheReusablePrefixEndsInACacheBreakpoint(t *testing.T) {
 	}
 }
 
+func TestOnlyTheLatestBreakpointsARequestCanReadAreSent(t *testing.T) {
+	messages := []model.ChatCompletionMessage{}
+	for range mostCacheBreakpoints + 5 {
+		messages = append(messages, model.ChatCompletionMessage{Role: "tool", Content: "a white room", EndsReusablePrefix: true})
+	}
+
+	for index, message := range encodedMessages(t, "openai/gpt-6.3-astra", messages) {
+		if strings.Contains(message, "prompt_cache_breakpoint") != (index >= 5) {
+			t.Fatalf("expected the latest %d messages to carry a breakpoint, got %d: %s", mostCacheBreakpoints, index, message)
+		}
+	}
+}
+
 func TestAModelWithoutBreakpointsKeepsThePlainTextShape(t *testing.T) {
 	for _, modelName := range []string{"meta/muse-ember-1.1", "openai/gpt-5-mini", "openai/gpt-5.5", "openai/gpt-oss-120b"} {
 		for _, message := range encodedMessages(t, modelName, conversationWithAChangingEnd()) {
