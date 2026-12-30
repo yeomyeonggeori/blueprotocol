@@ -14,6 +14,7 @@ type VisibleContext struct {
 	HistoryCursor                string
 	ResponseLanguage             string
 	RequesterTimeZone            string
+	IsRequestTranscribed         bool
 }
 
 type VisibleContextMessage struct {
@@ -24,6 +25,7 @@ type VisibleContextMessage struct {
 	SentAt             time.Time
 	Materials          []VisibleContextMaterial
 	IsFromTheAgent     bool
+	IsTranscribed      bool
 }
 
 type VisibleContextMaterial struct {

@@ -15,7 +15,17 @@ func FormatContextTimestamp(sentAt time.Time, timeZone string) string {
 	return sentAt.In(CompanyLocation(timeZone)).Format("2006-01-02 15:04")
 }
 
+const TranscribedRequestGuidance = "This request was spoken and written down by speech recognition, so some words may be misheard as others that sound alike. When an ordinary word does not fit, read it as the one that does and carry on, without mentioning it or asking about it. A name, an address, a number, an amount, a date or a time is different: when it matches nothing you looked up exactly, or could have been heard another way, ask which they meant before you send, book or change anything with it, even when one answer looks likely. Do the same before an important step that cannot be taken back and rests on what you heard. Do not ask about details that are plain."
+
 func BuildVisibleContextDescription(visibleContext VisibleContext, timeZone string) string {
+	earlierMessages := describeEarlierMessages(visibleContext, timeZone)
+	if !visibleContext.IsRequestTranscribed {
+		return earlierMessages
+	}
+	return strings.TrimSpace(earlierMessages + "\n\n" + TranscribedRequestGuidance)
+}
+
+func describeEarlierMessages(visibleContext VisibleContext, timeZone string) string {
 	contextLines := []string{}
 	for _, message := range visibleContext.Messages {
 		speaker := formatSpeakerLabel(message.SpeakerCallingName, message.SpeakerHandle, message.Speaker)
@@ -24,7 +34,9 @@ func BuildVisibleContextDescription(visibleContext VisibleContext, timeZone stri
 			prefix = "- [" + stamp + "] "
 		}
 		text := strings.TrimSpace(message.Text)
-		if text != "" {
+		if text != "" && message.IsTranscribed {
+			contextLines = append(contextLines, prefix+speaker+" (transcribed speech): "+text)
+		} else if text != "" {
 			contextLines = append(contextLines, prefix+speaker+": "+text)
 		}
 		for _, material := range message.Materials {
