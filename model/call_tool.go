@@ -8,6 +8,7 @@ import (
 const (
 	CallToolName                  = "call"
 	toolsCalledThroughCallHeading = "Tools you call with call"
+	toolsNotCallableHeading       = "Listed above but not callable now: "
 )
 
 type ToolCalledThroughCall struct {
@@ -47,15 +48,41 @@ func ToolsCalledThroughCallText(tools []ToolCalledThroughCall) string {
 	return toolsCalledThroughCallHeading + " (name the tool in call's tool and write its input to the schema):\n" + strings.Join(entries, "\n")
 }
 
+func ToolsNotCallableText(toolNames []string) string {
+	if len(toolNames) == 0 {
+		return ""
+	}
+	return toolsNotCallableHeading + strings.Join(toolNames, ", ")
+}
+
 func ToolNamesListedForCall(messages []ChatCompletionMessage) []string {
 	toolNames := []string{}
 	for _, message := range messages {
-		_, listing, isListed := strings.Cut(message.Content, toolsCalledThroughCallHeading)
-		if isListed {
-			toolNames = listedToolNamesOf(listing)
+		if _, listing, isListed := strings.Cut(message.Content, toolsCalledThroughCallHeading); isListed {
+			toolNames = append(toolNames, namesNotIn(listedToolNamesOf(listing), toolNames)...)
 		}
+		toolNames = namesNotIn(toolNames, toolNamesNotCallableIn(message.Content))
 	}
 	return toolNames
+}
+
+func toolNamesNotCallableIn(content string) []string {
+	for _, line := range strings.Split(content, "\n") {
+		if toolNames, isStated := strings.CutPrefix(line, toolsNotCallableHeading); isStated {
+			return strings.Split(toolNames, ", ")
+		}
+	}
+	return nil
+}
+
+func namesNotIn(toolNames []string, excludedNames []string) []string {
+	remaining := []string{}
+	for _, toolName := range toolNames {
+		if !containsName(excludedNames, toolName) {
+			remaining = append(remaining, toolName)
+		}
+	}
+	return remaining
 }
 
 func listedToolNamesOf(listing string) []string {
