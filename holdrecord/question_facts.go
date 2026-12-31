@@ -16,6 +16,7 @@ type QuestionFacts struct {
 	Input             json.RawMessage
 	Target            agentcontract.ApprovalTarget
 	Choices           []Choice
+	CompletedSummary  string
 }
 
 type QuestionWorder interface {
