@@ -99,6 +99,8 @@ func TestCapabilityToolNotFoundCodesReachTheModelAsNotFound(t *testing.T) {
 		"calendar_event_not_found",
 		"person_not_found",
 		"task_participant_not_found",
+		"channel_not_found",
+		"plugin_not_found",
 	}
 
 	for _, notFoundCode := range notFoundCodes {
