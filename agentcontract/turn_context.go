@@ -50,21 +50,11 @@ type ArtifactManifestEntry struct {
 	ModifiedAt     time.Time `json:"modifiedAt"`
 }
 
-type DroppedToolGroup struct {
-	Name      string   `json:"name"`
-	ToolIDs   []string `json:"toolIDs"`
-	IsPartial bool     `json:"isPartial"`
-}
-
 type ToolExposureEvent struct {
-	ValidSelectedToolIDs []string           `json:"validSelectedToolIDs,omitempty"`
-	SelectionReason      string             `json:"selectionReason,omitempty"`
-	SelectionSource      string             `json:"selectionSource,omitempty"`
-	UsedFallbackGroups   bool               `json:"usedFallbackGroups"`
-	ExposedToolIDs       []string           `json:"exposedToolIDs"`
-	SelectedSkillToolIDs []string           `json:"selectedSkillToolIDs,omitempty"`
-	PinnedGroupToolIDs   []string           `json:"pinnedGroupToolIDs,omitempty"`
-	DroppedGroups        []DroppedToolGroup `json:"droppedGroups,omitempty"`
+	ExposedToolIDs       []string `json:"exposedToolIDs"`
+	SelectedSkillToolIDs []string `json:"selectedSkillToolIDs,omitempty"`
+	PinnedGroupToolIDs   []string `json:"pinnedGroupToolIDs,omitempty"`
+	UndescribedToolIDs   []string `json:"undescribedToolIDs,omitempty"`
 }
 
 type FailureNotice struct {

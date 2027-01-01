@@ -10,7 +10,6 @@ type TurnRoute string
 type ApprovalSignal string
 type PriorTaskReference string
 type DeliverableKind string
-type ExpectedToolCount string
 
 const (
 	IntakeClassificationQuickReply        IntakeClassification = "quick_reply"
@@ -31,10 +30,6 @@ const (
 	TurnRouteAnswerMeta     TurnRoute = "answer_meta"
 	TurnRouteClarify        TurnRoute = "clarify"
 	TurnRouteGiveUp         TurnRoute = "give_up"
-
-	ExpectedToolCountNone    ExpectedToolCount = "none"
-	ExpectedToolCountOne     ExpectedToolCount = "one"
-	ExpectedToolCountSeveral ExpectedToolCount = "several"
 
 	PriorTaskReferenceNone            PriorTaskReference = "none"
 	PriorTaskReferenceOutcomeRecovery PriorTaskReference = "outcome_recovery"
@@ -69,7 +64,6 @@ type IntakeDecision struct {
 	ClarificationQuestion  string                `json:"clarificationQuestion,omitempty"`
 	ClarificationOptions   []ClarificationOption `json:"clarificationOptions,omitempty"`
 	HasIndependentWork     bool                  `json:"hasIndependentWork"`
-	ExpectedToolCount      ExpectedToolCount     `json:"expectedToolCount,omitempty"`
 }
 
 func (intakeDecision IntakeDecision) Validate() error {

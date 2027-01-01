@@ -48,7 +48,7 @@ type LLMCallRecord struct {
 	DiagnosticIssues       []model.StructuredOutputValidationIssue  `json:"diagnosticIssues,omitempty"`
 	DiagnosticRepairStatus model.StructuredOutputRepairStatus       `json:"diagnosticRepairStatus,omitempty"`
 	DecisionAnswers        map[string]model.DecisionAnswer          `json:"decisionAnswers,omitempty"`
-	ToolSelection          *ToolSelectionRecord                     `json:"toolSelection,omitempty"`
+	CatalogChoice          *CatalogChoiceRecord                     `json:"catalogChoice,omitempty"`
 	DecidedMessageIDs      []string                                 `json:"decidedMessageIDs,omitempty"`
 	QuestionCount          int                                      `json:"questionCount,omitempty"`
 	AttachmentsDescribed   bool                                     `json:"attachmentsDescribed"`
@@ -59,14 +59,17 @@ type LLMCallRecord struct {
 	Input                  json.RawMessage                          `json:"-"`
 }
 
-type ToolSelectionRecord struct {
+type CatalogChoiceRecord struct {
+	Catalog                 string             `json:"catalog"`
 	ProbabilityThreshold    float64            `json:"probabilityThreshold"`
-	CountLimit              int                `json:"countLimit"`
 	CandidateCount          int                `json:"candidateCount"`
+	ShelfCount              int                `json:"shelfCount,omitempty"`
+	OpenShelfCount          int                `json:"openShelfCount,omitempty"`
+	FailedRequestCount      int                `json:"failedRequestCount,omitempty"`
 	BatchByteCounts         []int              `json:"batchByteCounts,omitempty"`
 	ClippedDescriptionCount int                `json:"clippedDescriptionCount,omitempty"`
 	Probabilities           map[string]float64 `json:"probabilities,omitempty"`
-	SelectedToolNames       []string           `json:"selectedToolNames,omitempty"`
+	SelectedNames           []string           `json:"selectedNames,omitempty"`
 }
 
 type LLMCallObserver func(record LLMCallRecord)
