@@ -1,5 +1,7 @@
 package agentcontract
 
+import "context"
+
 type InstructionSource struct {
 	Path      string `json:"path"`
 	SkillName string `json:"skillName,omitempty"`
@@ -23,9 +25,20 @@ type SkillInstruction struct {
 	Category       string   `json:"category,omitempty"`
 	Tags           []string `json:"tags,omitempty"`
 	TriggerHints   []string `json:"triggerHints,omitempty"`
-	Prompt         string   `json:"prompt"`
+	Prompt         string   `json:"prompt,omitempty"`
 	ToolReferences []string `json:"toolReferences,omitempty"`
 	Source         InstructionSource
+
+	ReadPrompt func(context.Context) (string, error) `json:"-"`
+}
+
+func (skillInstruction SkillInstruction) WrittenOut(ctx context.Context) (SkillInstruction, error) {
+	if skillInstruction.Prompt != "" || skillInstruction.ReadPrompt == nil {
+		return skillInstruction, nil
+	}
+	prompt, errorValue := skillInstruction.ReadPrompt(ctx)
+	skillInstruction.Prompt = prompt
+	return skillInstruction, errorValue
 }
 
 type SkillSelectionDecision struct {
