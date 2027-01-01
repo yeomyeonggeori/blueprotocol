@@ -36,8 +36,6 @@ func AttachmentFactsFromParts(parts []AgentPart) []IntakeAttachmentFact {
 const (
 	IntakeQuestionWork               = "work"
 	IntakeQuestionRelation           = "relation"
-	IntakeQuestionExpectedToolCount  = "expectedToolCount"
-	IntakeQuestionSingleToolChoice   = "singleToolChoice"
 	IntakeQuestionTaskShape          = "taskShape"
 	IntakeQuestionDeliverableKind    = "deliverableKind"
 	IntakeQuestionPriorTaskReference = "priorTaskReference"
@@ -46,6 +44,7 @@ const (
 	IntakeQuestionPrefixFormat = "format."
 	IntakeQuestionPrefixTool   = "tool."
 	IntakeQuestionPrefixSkill  = "skill."
+	IntakeQuestionPrefixShelf  = "shelf."
 
 	IntakeChoiceOptionNone = "none_of_these"
 )
@@ -54,12 +53,12 @@ type ToolSelectionNeed struct {
 	Need              string
 	ToolSet           *toolcontract.ToolSet
 	CallableToolNames []string
-	CountLimit        int
+	AvailableSkills   []SkillInstruction
 	CallObserver      LLMCallObserver
 }
 
 type ToolSelector interface {
-	SelectToolNames(context.Context, ToolSelectionNeed) ([]SelectedTool, error)
+	Equip(context.Context, ToolSelectionNeed) (EquippedTools, error)
 }
 
 type SelectedTool struct {
@@ -67,6 +66,12 @@ type SelectedTool struct {
 	Description string `json:"description"`
 }
 
+type SelectedSkill struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
 type EquippedTools struct {
-	SelectedTools []SelectedTool `json:"selectedTools"`
+	SelectedTools  []SelectedTool  `json:"selectedTools"`
+	SelectedSkills []SelectedSkill `json:"selectedSkills"`
 }
