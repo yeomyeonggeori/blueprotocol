@@ -9,16 +9,11 @@ type InstructionSource struct {
 }
 
 type InstructionBundle struct {
-	Prompt                         string                   `json:"prompt"`
-	SkillPrompt                    string                   `json:"skillPrompt,omitempty"`
-	Sources                        []InstructionSource      `json:"sources"`
-	Skills                         []SkillInstruction       `json:"skills,omitempty"`
-	SkillDecisions                 []SkillSelectionDecision `json:"skillDecisions,omitempty"`
-	ContractSkillArbitrationFailed bool                     `json:"contractSkillArbitrationFailed,omitempty"`
-	RetrievalMode                  string                   `json:"retrievalMode,omitempty"`
-	IndexStatus                    string                   `json:"indexStatus,omitempty"`
-	CandidateCount                 int                      `json:"candidateCount,omitempty"`
-	SkillQueries                   []string                 `json:"skillQueries,omitempty"`
+	Prompt         string                   `json:"prompt"`
+	SkillPrompt    string                   `json:"skillPrompt,omitempty"`
+	Sources        []InstructionSource      `json:"sources"`
+	Skills         []SkillInstruction       `json:"skills,omitempty"`
+	SkillDecisions []SkillSelectionDecision `json:"skillDecisions,omitempty"`
 }
 
 type SkillInstruction struct {

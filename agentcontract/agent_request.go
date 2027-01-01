@@ -120,10 +120,6 @@ type AgentTurnRequest struct {
 	SkillPrompt                  string
 	InstructionSources           []InstructionSource
 	SkillDecisions               []SkillSelectionDecision
-	SkillRetrievalMode           string
-	SkillIndexStatus             string
-	SkillCandidateCount          int
-	SkillQueries                 []string
 	RequiredAttachmentSuffixes   []string
 	OutcomeContract              OutcomeContract
 	ActiveGoal                   ActiveGoal
