@@ -72,6 +72,7 @@ type SelectedSkill struct {
 }
 
 type EquippedTools struct {
-	SelectedTools  []SelectedTool  `json:"selectedTools"`
-	SelectedSkills []SelectedSkill `json:"selectedSkills"`
+	SelectedTools   []SelectedTool  `json:"selectedTools"`
+	SelectedSkills  []SelectedSkill `json:"selectedSkills"`
+	UnexaminedCount int             `json:"unexaminedCount,omitempty"`
 }
